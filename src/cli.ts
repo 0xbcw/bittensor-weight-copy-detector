@@ -1,6 +1,8 @@
 import { connect, fetchSnapshot, headBlockNumber, sampleBlocks, sleep } from "./chain.js";
 import { readCached, writeCached } from "./cache.js";
 import { analyzeSubnet } from "./similarity.js";
+import { clustersForSubnet, crossSubnetRecurrence } from "./clusters.js";
+import { lagForSubnet, summarizeLag } from "./lag.js";
 import type { PairReport, Snapshot, SubnetReport } from "./types.js";
 
 interface Args {
@@ -10,10 +12,14 @@ interface Args {
   json: boolean;
   /** Delay between uncached snapshot fetches — polite pacing for a public endpoint. */
   paceMs: number;
+  /** Also print the cluster view (connected components of persistent-copy pairs). */
+  clusters: boolean;
+  /** Also run lag (follower) detection on persistent-copy pairs. */
+  lag: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = { subnets: [1, 64], days: 30, cadenceDays: 1, json: false, paceMs: 250 };
+  const args: Args = { subnets: [1, 64], days: 30, cadenceDays: 1, json: false, paceMs: 250, clusters: false, lag: false };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     const next = () => argv[++i];
@@ -33,9 +39,15 @@ function parseArgs(argv: string[]): Args {
       case "--json":
         args.json = true;
         break;
+      case "--clusters":
+        args.clusters = true;
+        break;
+      case "--lag":
+        args.lag = true;
+        break;
       case "--help":
         console.log(
-          "Usage: pnpm detect [--subnets 1,64] [--days 30] [--cadence-days 1] [--json]\n" +
+          "Usage: pnpm detect [--subnets 1,64] [--days 30] [--cadence-days 1] [--json] [--clusters] [--lag]\n" +
             "Read-only: samples historical validator weight matrices from the public\n" +
             "Bittensor archive endpoint and flags persistent weight-copying pairs.",
         );
@@ -103,6 +115,38 @@ function printReport(r: SubnetReport): void {
   if (independent > 0) console.log(`  (${independent} other pairs look independent)`);
 }
 
+
+function printClusters(r: SubnetReport): void {
+  const clusters = clustersForSubnet(r);
+  if (clusters.length === 0) {
+    console.log(`  Clusters: none measurable on SN${r.netuid}.`);
+    return;
+  }
+  clusters.forEach((c, i) => {
+    console.log(
+      `  Cluster ${i + 1} (SN${r.netuid}): ${c.members.length} hotkeys, ${c.edges} persistent edges, ` +
+        `density ${pct(c.density)}, ${c.perfectEdges} at 100% identity, ${c.triangles.length} triangles`,
+    );
+    console.log(`    ${c.members.map((m) => `${short(m.hotkey)}(deg ${m.degree})`).join("  ")}`);
+  });
+}
+
+function printLag(r: SubnetReport, snapshots: Snapshot[]): void {
+  const s = summarizeLag(lagForSubnet(r.netuid, r.pairs, snapshots));
+  console.log(
+    `  Lag test (SN${r.netuid}): ${s.pairs} persistent pairs — same-day ${s.sameDay}, ` +
+      `lagged ${s.lagged}, inconclusive ${s.inconclusive}`,
+  );
+  for (const p of s.laggedPairs) {
+    const follower = p.bestLag!.follower === "A" ? p.hotkeyA : p.hotkeyB;
+    const leader = p.bestLag!.follower === "A" ? p.hotkeyB : p.hotkeyA;
+    console.log(
+      `    [lagged] ${short(follower)} matches ${short(leader)} from ${p.bestLag!.lagDays}d ` +
+        `earlier in ${pct(p.bestLag!.exactRate)} vs ${pct(p.sameDay.exactRate)} same-day`,
+    );
+  }
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const api = await connect();
@@ -117,6 +161,7 @@ async function main(): Promise<void> {
     }
 
     const reports: SubnetReport[] = [];
+    const snapshotsBySubnet = new Map<number, Snapshot[]>();
     for (const netuid of args.subnets) {
       const snapshots: Snapshot[] = [];
       let fetched = 0;
@@ -138,13 +183,29 @@ async function main(): Promise<void> {
             `${snapshots.length - fetched} from cache)`,
         );
       }
+      snapshotsBySubnet.set(netuid, snapshots);
       reports.push(analyzeSubnet(snapshots));
     }
 
     if (args.json) {
       console.log(JSON.stringify(reports, null, 2));
     } else {
-      reports.forEach(printReport);
+      for (const r of reports) {
+        printReport(r);
+        if (args.clusters) printClusters(r);
+        if (args.lag) printLag(r, snapshotsBySubnet.get(r.netuid) ?? []);
+      }
+      if (args.clusters && reports.length > 1) {
+        const recurrence = crossSubnetRecurrence(reports);
+        console.log("\nCross-subnet recurrence (validating on >1 scanned subnet):");
+        if (recurrence.length === 0) console.log("  none");
+        for (const r of recurrence) {
+          console.log(
+            `  ${short(r.hotkey)} validates SN${r.validatesOn.join(", SN")}; ` +
+              `clustered on ${r.clusteredOn.length ? `SN${r.clusteredOn.join(", SN")}` : "none"}`,
+          );
+        }
+      }
       console.log(
         "\nNote: identical or near-identical weights are a signal, not proof of intent — " +
           "validators may legitimately run the same scoring model. Persistence over time " +
