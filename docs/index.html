@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bittensor Weight-Copy Detector — network scan report</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101418; color: #e6edf3;
+         font: 16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 1.35rem; margin: 40px 0 12px; border-bottom: 1px solid #2a333d; padding-bottom: 6px; }
+  h3 { font-size: 1.05rem; margin: 22px 0 6px; }
+  a { color: #6cb2f5; }
+  .muted { color: #9aa7b4; }
+  .mono, code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 24px 0; }
+  .stat { background: #171e26; border: 1px solid #2a333d; border-radius: 10px; padding: 16px; }
+  .stat .num { font-size: 1.8rem; font-weight: 700; }
+  .stat .lbl { color: #9aa7b4; font-size: 0.9rem; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #2a333d; }
+  th { color: #9aa7b4; font-weight: 600; }
+  .tag { border-radius: 20px; padding: 1px 10px; font-size: 0.82rem; }
+  .tag.saturated { background: #4a2c22; color: #f0a58c; }
+  .tag.differentiated { background: #1d3557; color: #9ec5fe; }
+  .tag.unmeasurable { background: #2a333d; color: #9aa7b4; }
+  .chart { width: 100%; height: auto; margin: 8px 0 20px; }
+  .svg-label { fill: #9aa7b4; font-size: 13px; }
+  .svg-value { fill: #e6edf3; font-size: 13px; }
+  .callout { background: #171e26; border-left: 4px solid #e07a5f; border-radius: 6px; padding: 14px 18px; margin: 20px 0; }
+  pre { background: #171e26; border: 1px solid #2a333d; border-radius: 8px; padding: 14px; overflow-x: auto; }
+  footer { margin-top: 48px; color: #9aa7b4; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Validator weight-setting on Bittensor is far less independent than the validator count suggests</h1>
+<p class="muted">Bittensor Weight-Copy Detector · 10 subnets × 31 daily
+snapshots, 2026-11-21 → 2026-12-21 · read-only, from public archive storage ·
+<a href="https://github.com/0xbcw/bittensor-weight-copy-detector">source on GitHub</a></p>
+
+<div class="stats">
+  <div class="stat"><div class="num">293</div>
+    <div class="lbl">persistent-copy pairs (identical rows in ≥50% of snapshots)</div></div>
+  <div class="stat"><div class="num">124</div>
+    <div class="lbl">pairs identical in 100% of snapshots</div></div>
+  <div class="stat"><div class="num">8 / 10</div>
+    <div class="lbl">subnets where the most recurrent hotkey sits in a copy cluster</div></div>
+  <div class="stat"><div class="num">52</div>
+    <div class="lbl">hotkeys in the largest cross-subnet component (9 subnets)</div></div>
+</div>
+
+<p>Two validators are a <em>persistent-copy pair</em> when their sparse weight rows are
+byte-identical in at least half of the daily snapshots where both were active.
+That is a measurement of shared weight vectors — <strong>not proof of intent</strong>:
+a shared open-source reference implementation or public weights feed produces the
+same fingerprint as copying. What the data establishes is the structure and scale
+of the dependence.</p>
+
+<h2>Per-subnet results</h2>
+<table>
+<tr><th>Subnet</th><th>Validators</th><th>Baseline deviation</th><th>Pairs</th>
+<th>Persistent-copy</th><th>Suspicious</th><th>Strongest pair</th><th>Regime</th></tr>
+<tr>
+        <td>SN1</td><td>11</td>
+        <td>26.35%</td>
+        <td>36</td><td><strong>4</strong></td>
+        <td>12</td>
+        <td>25/31</td>
+        <td><span class="tag differentiated">differentiated</span></td></tr>
+<tr>
+        <td>SN4</td><td>15</td>
+        <td>0.02%</td>
+        <td>63</td><td><strong>53</strong></td>
+        <td>0</td>
+        <td>14/14</td>
+        <td><span class="tag saturated">saturated</span></td></tr>
+<tr>
+        <td>SN8</td><td>15</td>
+        <td>0.00%</td>
+        <td>78</td><td><strong>28</strong></td>
+        <td>36</td>
+        <td>31/31</td>
+        <td><span class="tag saturated">saturated</span></td></tr>
+<tr>
+        <td>SN9</td><td>13</td>
+        <td>0.00%</td>
+        <td>55</td><td><strong>45</strong></td>
+        <td>10</td>
+        <td>31/31</td>
+        <td><span class="tag saturated">saturated</span></td></tr>
+<tr>
+        <td>SN44</td><td>15</td>
+        <td>0.00%</td>
+        <td>6</td><td><strong>2</strong></td>
+        <td>0</td>
+        <td>31/31</td>
+        <td><span class="tag saturated">saturated</span></td></tr>
+<tr>
+        <td>SN51</td><td>11</td>
+        <td>7.70%</td>
+        <td>36</td><td><strong>19</strong></td>
+        <td>14</td>
+        <td>31/31</td>
+        <td><span class="tag differentiated">differentiated</span></td></tr>
+<tr>
+        <td>SN53</td><td>13</td>
+        <td>4.01%</td>
+        <td>91</td><td><strong>78</strong></td>
+        <td>0</td>
+        <td>31/31</td>
+        <td><span class="tag differentiated">differentiated</span></td></tr>
+<tr>
+        <td>SN64</td><td>22</td>
+        <td>1.41%</td>
+        <td>91</td><td><strong>9</strong></td>
+        <td>33</td>
+        <td>25/25</td>
+        <td><span class="tag differentiated">differentiated</span></td></tr>
+<tr>
+        <td>SN110</td><td>18</td>
+        <td>0.01%</td>
+        <td>78</td><td><strong>55</strong></td>
+        <td>0</td>
+        <td>14/14</td>
+        <td><span class="tag saturated">saturated</span></td></tr>
+<tr>
+        <td>SN120</td><td>1</td>
+        <td>—</td>
+        <td>0</td><td><strong>0</strong></td>
+        <td>0</td>
+        <td>—</td>
+        <td><span class="tag unmeasurable">unmeasurable</span></td></tr>
+</table>
+<p><strong>Baseline deviation</strong> is how much a typical validator pair differs.
+Near zero (<span class="tag saturated">saturated</span>) means the whole subnet has
+converged to one shared vector, so the finding is subnet-level convergence rather
+than individual attribution. Where validators genuinely differ
+(<span class="tag differentiated">differentiated</span>), persistent identical pairs
+stand out as specific relationships.</p>
+<h3>Baseline deviation by subnet</h3>
+<svg viewBox="0 0 640 234" role="img" class="chart"><text x="84" y="16" text-anchor="end" class="svg-label">SN1</text><rect x="92" y="4" width="458.0" height="16" rx="3" fill="#3d8bfd"/><text x="558" y="16" class="svg-value">26.35%</text>
+<text x="84" y="42" text-anchor="end" class="svg-label">SN4</text><rect x="92" y="30" width="2.0" height="16" rx="3" fill="#e07a5f"/><text x="102" y="42" class="svg-value">0.02%</text>
+<text x="84" y="68" text-anchor="end" class="svg-label">SN8</text><rect x="92" y="56" width="2.0" height="16" rx="3" fill="#e07a5f"/><text x="102" y="68" class="svg-value">0.00%</text>
+<text x="84" y="94" text-anchor="end" class="svg-label">SN9</text><rect x="92" y="82" width="2.0" height="16" rx="3" fill="#e07a5f"/><text x="102" y="94" class="svg-value">0.00%</text>
+<text x="84" y="120" text-anchor="end" class="svg-label">SN44</text><rect x="92" y="108" width="2.0" height="16" rx="3" fill="#e07a5f"/><text x="102" y="120" class="svg-value">0.00%</text>
+<text x="84" y="146" text-anchor="end" class="svg-label">SN51</text><rect x="92" y="134" width="133.8" height="16" rx="3" fill="#3d8bfd"/><text x="233.82518681674415" y="146" class="svg-value">7.70%</text>
+<text x="84" y="172" text-anchor="end" class="svg-label">SN53</text><rect x="92" y="160" width="69.7" height="16" rx="3" fill="#3d8bfd"/><text x="169.7070369311616" y="172" class="svg-value">4.01%</text>
+<text x="84" y="198" text-anchor="end" class="svg-label">SN64</text><rect x="92" y="186" width="24.5" height="16" rx="3" fill="#3d8bfd"/><text x="124.50890897414133" y="198" class="svg-value">1.41%</text>
+<text x="84" y="224" text-anchor="end" class="svg-label">SN110</text><rect x="92" y="212" width="2.0" height="16" rx="3" fill="#e07a5f"/><text x="102" y="224" class="svg-value">0.01%</text></svg>
+<h3>Persistent-copy pairs by subnet</h3>
+<svg viewBox="0 0 640 260" role="img" class="chart"><text x="84" y="16" text-anchor="end" class="svg-label">SN1</text><rect x="92" y="4" width="23.5" height="16" rx="3" fill="#81b29a"/><text x="123.48717948717949" y="16" class="svg-value">4</text>
+<text x="84" y="42" text-anchor="end" class="svg-label">SN4</text><rect x="92" y="30" width="311.2" height="16" rx="3" fill="#81b29a"/><text x="411.20512820512823" y="42" class="svg-value">53</text>
+<text x="84" y="68" text-anchor="end" class="svg-label">SN8</text><rect x="92" y="56" width="164.4" height="16" rx="3" fill="#81b29a"/><text x="264.4102564102564" y="68" class="svg-value">28</text>
+<text x="84" y="94" text-anchor="end" class="svg-label">SN9</text><rect x="92" y="82" width="264.2" height="16" rx="3" fill="#81b29a"/><text x="364.2307692307692" y="94" class="svg-value">45</text>
+<text x="84" y="120" text-anchor="end" class="svg-label">SN44</text><rect x="92" y="108" width="11.7" height="16" rx="3" fill="#81b29a"/><text x="111.74358974358974" y="120" class="svg-value">2</text>
+<text x="84" y="146" text-anchor="end" class="svg-label">SN51</text><rect x="92" y="134" width="111.6" height="16" rx="3" fill="#81b29a"/><text x="211.56410256410257" y="146" class="svg-value">19</text>
+<text x="84" y="172" text-anchor="end" class="svg-label">SN53</text><rect x="92" y="160" width="458.0" height="16" rx="3" fill="#81b29a"/><text x="558" y="172" class="svg-value">78</text>
+<text x="84" y="198" text-anchor="end" class="svg-label">SN64</text><rect x="92" y="186" width="52.8" height="16" rx="3" fill="#81b29a"/><text x="152.84615384615384" y="198" class="svg-value">9</text>
+<text x="84" y="224" text-anchor="end" class="svg-label">SN110</text><rect x="92" y="212" width="322.9" height="16" rx="3" fill="#81b29a"/><text x="422.94871794871796" y="224" class="svg-value">55</text>
+<text x="84" y="250" text-anchor="end" class="svg-label">SN120</text><rect x="92" y="238" width="2.0" height="16" rx="3" fill="#81b29a"/><text x="102" y="250" class="svg-value">0</text></svg>
+
+<h2>Clusters</h2>
+<p>Connected components of the persistent-copy graph. Density is the share of
+possible in-cluster pairs that are persistent-copy edges; a triangle is three
+validators pairwise persistent.</p>
+<h3>SN1 <span class="muted">(11 validators)</span></h3><ul><li><strong>Cluster 1:</strong> 3 hotkeys,
+            3 persistent edges, density 100%,
+            0 edges at 100% identity, median exact rate
+            64%, 1 mutually-persistent triangles.<br>
+            <span class="mono">5CsvRJXu…2zVp (deg 2) · 5E2LP6En…eZ5u (deg 2) · 5HBugr1S…cKo1 (deg 2)</span></li>
+<li><strong>Cluster 2:</strong> 2 hotkeys,
+            1 persistent edges, density 100%,
+            0 edges at 100% identity, median exact rate
+            61%, 0 mutually-persistent triangles.<br>
+            <span class="mono">5CAQAgXx…7FmJ (deg 1) · 5CUbyC2E…2XSG (deg 1)</span></li></ul>
+<h3>SN4 <span class="muted">(15 validators)</span></h3><ul><li><strong>Cluster 1:</strong> 11 hotkeys,
+            53 persistent edges, density 96%,
+            30 edges at 100% identity, median exact rate
+            100%, 148 mutually-persistent triangles.<br>
+            <span class="mono">5CAQAgXx…7FmJ (deg 10) · 5CdBXrFk…rgta (deg 10) · 5Dhpus39…aKo4 (deg 10) · 5E2LP6En…eZ5u (deg 10) · 5E4z3h9y…ULde (deg 10) · 5E7vw1mZ…eYpb (deg 10) · 5G9hfkx9…wrc5 (deg 10) · 5Ggasr6f…xGTV (deg 10) · 5GBtaWTg…qVHr (deg 9) · 5Hp18g9P…R8FM (deg 9) · 5ERJLYPF…rsJ8 (deg 8)</span></li></ul>
+<h3>SN8 <span class="muted">(15 validators)</span></h3><ul><li><strong>Cluster 1:</strong> 8 hotkeys,
+            28 persistent edges, density 100%,
+            1 edges at 100% identity, median exact rate
+            88%, 56 mutually-persistent triangles.<br>
+            <span class="mono">5CcdGGvM…A868 (deg 7) · 5E2LP6En…eZ5u (deg 7) · 5ERpqqkL…FvcT (deg 7) · 5F7cTN5y…LKo8 (deg 7) · 5FeNwZ5o…UZmo (deg 7) · 5FLoWCDo…Rv8m (deg 7) · 5G9hfkx9…wrc5 (deg 7) · 5H5tj7YL…aTGY (deg 7)</span></li></ul>
+<h3>SN9 <span class="muted">(13 validators)</span></h3><ul><li><strong>Cluster 1:</strong> 10 hotkeys,
+            45 persistent edges, density 100%,
+            8 edges at 100% identity, median exact rate
+            97%, 120 mutually-persistent triangles.<br>
+            <span class="mono">5CAQAgXx…7FmJ (deg 9) · 5CV1FdoR…WSL9 (deg 9) · 5D9mz4zc…Urne (deg 9) · 5DRw8PR4…ZJs9 (deg 9) · 5E2LP6En…eZ5u (deg 9) · 5EqpSymp…EN9H (deg 9) · 5FLoWCDo…Rv8m (deg 9) · 5G9hfkx9…wrc5 (deg 9) · 5GRdwZTM…2Ko9 (deg 9) · 5H3dAo7T…dXrF (deg 9)</span></li></ul>
+<h3>SN44 <span class="muted">(15 validators)</span></h3><ul><li><strong>Cluster 1:</strong> 2 hotkeys,
+            1 persistent edges, density 100%,
+            1 edges at 100% identity, median exact rate
+            100%, 0 mutually-persistent triangles.<br>
+            <span class="mono">5EP6ARde…bs44 (deg 1) · 5GP7c3fF…VCMi (deg 1)</span></li>
+<li><strong>Cluster 2:</strong> 2 hotkeys,
+            1 persistent edges, density 100%,
+            1 edges at 100% identity, median exact rate
+            100%, 0 mutually-persistent triangles.<br>
+            <span class="mono">5DFwFpur…snJp (deg 1) · 5GWUX4i7…DQy5 (deg 1)</span></li></ul>
+<h3>SN51 <span class="muted">(11 validators)</span></h3><ul><li><strong>Cluster 1:</strong> 9 hotkeys,
+            19 persistent edges, density 53%,
+            4 edges at 100% identity, median exact rate
+            65%, 16 mutually-persistent triangles.<br>
+            <span class="mono">5E4JBpbx…jtgi (deg 6) · 5HmG5VN4…6s51 (deg 6) · 5GP7c3fF…VCMi (deg 5) · 5CAQAgXx…7FmJ (deg 4) · 5DkUT93x…CozY (deg 4) · 5E2LP6En…eZ5u (deg 4) · 5G9hfkx9…wrc5 (deg 4) · 5F7X5UpK…b13p (deg 3) · 5H9ABR2Z…L9dd (deg 2)</span></li></ul>
+<h3>SN53 <span class="muted">(13 validators)</span></h3><ul><li><strong>Cluster 1:</strong> 13 hotkeys,
+            78 persistent edges, density 100%,
+            38 edges at 100% identity, median exact rate
+            87%, 286 mutually-persistent triangles.<br>
+            <span class="mono">5CAQAgXx…7FmJ (deg 12) · 5CArYVbJ…gs53 (deg 12) · 5CnuzReS…bXTN (deg 12) · 5CsvRJXu…2zVp (deg 12) · 5DRiaYTE…5368 (deg 12) · 5Dt6ofg2…SL53 (deg 12) · 5DXSBCCK…1uvJ (deg 12) · 5E1y7CXe…pxjq (deg 12) · 5E2LP6En…eZ5u (deg 12) · 5FLoWCDo…Rv8m (deg 12) · 5G7Cm6SD…bp6U (deg 12) · 5G9hfkx9…wrc5 (deg 12) · 5HYVUDVZ…pK53 (deg 12)</span></li></ul>
+<h3>SN64 <span class="muted">(22 validators)</span></h3><ul><li><strong>Cluster 1:</strong> 4 hotkeys,
+            6 persistent edges, density 100%,
+            3 edges at 100% identity, median exact rate
+            100%, 4 mutually-persistent triangles.<br>
+            <span class="mono">5DqctMkK…UiQB (deg 3) · 5E2LP6En…eZ5u (deg 3) · 5FLoWCDo…Rv8m (deg 3) · 5FxupdBa…6468 (deg 3)</span></li>
+<li><strong>Cluster 2:</strong> 3 hotkeys,
+            3 persistent edges, density 100%,
+            1 edges at 100% identity, median exact rate
+            90%, 1 mutually-persistent triangles.<br>
+            <span class="mono">5G9hfkx9…wrc5 (deg 2) · 5GbxGHN3…iEhN (deg 2) · 5GRbxcRk…CdXc (deg 2)</span></li></ul>
+<h3>SN110 <span class="muted">(18 validators)</span></h3><ul><li><strong>Cluster 1:</strong> 11 hotkeys,
+            55 persistent edges, density 100%,
+            37 edges at 100% identity, median exact rate
+            100%, 165 mutually-persistent triangles.<br>
+            <span class="mono">5CCf21ie…q32d (deg 10) · 5CsvRJXu…2zVp (deg 10) · 5E2LP6En…eZ5u (deg 10) · 5Eq2UuFn…yDtS (deg 10) · 5EtUYRu7…tvzs (deg 10) · 5FLnMNEy…Kt15 (deg 10) · 5FLoWCDo…Rv8m (deg 10) · 5FP2h5NV…dMUV (deg 10) · 5G1yTkGF…L11o (deg 10) · 5G9hfkx9…wrc5 (deg 10) · 5GNsmgiy…s11o (deg 10)</span></li></ul>
+<h3>SN120</h3><p class="muted">No persistent-copy clusters measurable.</p>
+<div class="callout"><strong>One network-spanning structure.</strong> Merging per-subnet
+clusters by shared hotkeys yields a single component of 52
+hotkeys spanning 9 of 10 subnets
+(SN1, SN4, SN8, SN9, SN44, SN51, SN53, SN64, SN110) — the subnet clusters are
+not isolated coincidences but one connected structure held together by recurring
+identities. The cleanest single example is SN51: a 9-hotkey cluster containing a
+triangle identical in 31/31 snapshots on ~91-entry rows, on a subnet whose typical
+pair differs by 7.70%.</div>
+
+<h2>Cross-subnet recurrence</h2>
+<p>Only 7 hotkeys validate on more than one scanned subnet.
+6 of them sit in
+persistent-copy clusters on multiple subnets.</p>
+<table>
+<tr><th>Hotkey</th><th>Validates on</th><th>In copy clusters on</th><th>Persistent edges</th></tr>
+<tr><td class="mono" title="5E2LP6EnZ54m3wS8s1yPvD5c3xo71kQroBw7aUVK32TKeZ5u">5E2LP6En…eZ5u</td>
+        <td>SN1, SN4, SN8, SN9, SN51, SN53, SN64, SN110</td>
+        <td>SN1, SN4, SN8, SN9, SN51, SN53, SN64, SN110</td>
+        <td>57</td></tr>
+<tr><td class="mono" title="5G9hfkx9wGB1CLMT9WXkpHSAiYzjZb5o1Boyq4KAdDhjwrc5">5G9hfkx9…wrc5</td>
+        <td>SN4, SN8, SN9, SN51, SN53, SN64, SN110</td>
+        <td>SN4, SN8, SN9, SN51, SN53, SN64, SN110</td>
+        <td>54</td></tr>
+<tr><td class="mono" title="5CAQAgXxoU3NPo1YG5VQKz4Ackh7goNx3TvPD9A6LoqA7FmJ">5CAQAgXx…7FmJ</td>
+        <td>SN1, SN4, SN9, SN51, SN53</td>
+        <td>SN1, SN4, SN9, SN51, SN53</td>
+        <td>36</td></tr>
+<tr><td class="mono" title="5FLoWCDovMPeH3Gv4syQSZ8TuKcMv6N27g8diDU8zJSeRv8m">5FLoWCDo…Rv8m</td>
+        <td>SN8, SN9, SN53, SN64, SN110</td>
+        <td>SN8, SN9, SN53, SN64, SN110</td>
+        <td>41</td></tr>
+<tr><td class="mono" title="5CsvRJXuR955WojnGMdok1hbhffZyB4N5ocrv82f3p5A2zVp">5CsvRJXu…2zVp</td>
+        <td>SN1, SN53, SN110</td>
+        <td>SN1, SN53, SN110</td>
+        <td>24</td></tr>
+<tr><td class="mono" title="5GP7c3fFazW9GXK8Up3qgu2DJBk8inu4aK9TZy3RuoSWVCMi">5GP7c3fF…VCMi</td>
+        <td>SN9, SN44, SN51, SN53, SN64, SN110</td>
+        <td>SN44, SN51</td>
+        <td>6</td></tr>
+<tr><td class="mono" title="5HbScNssaEfioJHXjcXdpyqo1AKnYjymidGF8opcF9rTFZdT">5HbScNss…FZdT</td>
+        <td>SN8, SN110</td>
+        <td>—</td>
+        <td>0</td></tr>
+</table>
+
+<h2>Lag detection: is anyone trailing?</h2>
+<p>For each of the 293 persistent-copy pairs we tested whether one
+       validator's vector matches the other's vector from 1–7 days earlier better
+       than the same-day match (a follower signature).</p>
+       <ul>
+         <li><strong>Same-day synchronised:</strong> 290 pairs — no lag
+             beats the same-day match by a clear margin.</li>
+         <li><strong>Lagged:</strong> 0 pairs.</li>
+         <li><strong>Inconclusive:</strong> 3 pairs whose rows
+             barely change at daily resolution, so events cannot be ordered.</li>
+       </ul>
+       <p>The test has power: the median validator row changes on
+       29% of days. The SN51 triangle
+       (<span class="mono">5E2LP6En…</span>, <span class="mono">5G9hfkx9…</span>,
+       <span class="mono">5DkUT93x…</span>) changes its ~91-entry row every single
+       day, is identical same-day in 31/31 snapshots, and matches at lag 1 in
+       0% — synchronised to the day, not trailing. That rules out slow
+       (≥1 day) copying for these pairs; it cannot distinguish same-epoch
+       copying from a shared scoring stack or reference implementation, and
+       direction remains unresolved.</p>
+
+<h2>Limitations — read before accusing anyone</h2>
+<ul>
+<li><strong>Similarity is not proof of intent.</strong> Same reference implementation,
+same public weights feed, or independent convergence all produce identical rows.
+Long rows rule out coincidence, not legitimate sharing.</li>
+<li><strong>Saturated baselines weaken pair attribution.</strong> On saturated subnets
+the honest claim is subnet-level convergence.</li>
+<li><strong>Tiny rows carry little information.</strong> Identical 2-entry rows are
+weak evidence per pair; ~91-entry rows (SN51) are not.</li>
+<li><strong>Direction unknown.</strong> Matching rows don't say who copied whom, or
+whether both follow a third party. Lag analysis rules out ≥1-day trailing for
+nearly all pairs but cannot resolve same-epoch direction.</li>
+<li><strong>Daily sampling</strong> can miss intra-epoch copying.</li>
+<li><strong>Selection bias:</strong> top-emission subnets only; one subnet (SN120)
+was unmeasurable — one validator-permit holder in storage, which is "no data",
+not "clean".</li>
+</ul>
+
+<h2>Reproduce it</h2>
+<pre>pnpm install
+pnpm detect --subnets 51,4,120,8,53,44,9,110,1,64 --days 30 --clusters --lag
+pnpm clusters   # cluster view from cache, offline
+pnpm lag        # lag detection from cache, offline
+pnpm web-report # regenerate this page from the scan JSON</pre>
+<p>Read-only storage queries against the public archive endpoint
+<code>wss://archive.chain.opentensor.ai:443</code>, block-pinned and cached
+immutably. No wallet, no signing, no funds.</p>
+
+<footer>Built for the Bittensor Global Hackathon, Track 2 (Tools &amp; Infrastructure),
+by 0xbcw. Generated by <code>scripts/build-web-report.ts</code> from
+<code>NETWORK_SCAN_RESULTS_2026-12-21.json</code>. Similarity is a signal worth investigating, not a verdict.</footer>
+</main>
+</body>
+</html>
